@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backspoken"
+version = "0.1.0"
+description = "Generate backwards-spoken dialogue: speech read in reverse, then played backwards."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+dependencies = [
+  "numpy>=2",
+  "scipy>=1.13",
+  "piper-tts>=1.9,<2",
+  "soundfile>=0.13",
+  "pyloudnorm>=0.2",
+]
+
+[project.scripts]
+backspoken = "backspoken.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

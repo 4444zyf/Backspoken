@@ -1,0 +1,23 @@
+[
+  {
+    "id": "mirror",
+    "text": "We drank from the same bottle. Why am I still here?"
+  },
+  {
+    "id": "narrator",
+    "text": "Every autumn I ferry the dead.",
+    "mode": "forward",
+    "pitch": -1,
+    "wet": 0.08,
+    "band": [90, 6500]
+  },
+  {
+    "id": "tape",
+    "text": "Play it on the dry shore. Play it backwards here.",
+    "mode": "backwards",
+    "wet": 0.4,
+    "band": [220, 2600],
+    "voice": "en_US-bryce-medium",
+    "layers": [{ "voice": "en_US-amy-medium", "pitch": 0.3, "gain": 0.41, "delay": 0.061 }]
+  }
+]
