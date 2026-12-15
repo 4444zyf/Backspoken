@@ -46,7 +46,7 @@ class Line:
     text: str
     mode: str = "phonetic_reversal"
     pitch: float = -2.0
-    wet: float = 0.35
+    wet: float = 0.12
     band: tuple = (220.0, 3400.0)
     voice: str = DEFAULT_VOICE
     layers: tuple = ()
@@ -82,6 +82,21 @@ class Line:
 def level(x):
     """Bring a phrase to a common loudness so takes sit evenly side by side."""
     return x * 0.1 / max(1e-7, np.sqrt(np.mean(x**2)))
+
+
+def soften(x, rate, ratio=2.5):
+    """Tame clicks: stop bursts that a reversed reading leaves stranded in silence.
+
+    A sample may rise ``ratio`` times above the average level of the 40 ms
+    around it; anything sharper is pulled back to that limit.
+    """
+    fast = round(0.002 * rate)
+    slow = round(0.04 * rate)
+    power = x**2
+    peak = np.sqrt(signal.fftconvolve(power, np.ones(fast) / fast, mode="same").clip(0))
+    body = np.sqrt(signal.fftconvolve(power, np.ones(slow) / slow, mode="same").clip(0))
+    gain = np.minimum(1, ratio * (body + 1e-4) / (peak + 1e-4))
+    return x * signal.fftconvolve(gain, np.ones(fast) / fast, mode="same")
 
 
 def norm(x):
@@ -156,7 +171,8 @@ class Studio:
             # Read phrase by phrase, as a performer does: each phrase is spoken
             # backwards and its take reversed, and the phrases keep their order.
             for phones, pause in phrases(sentence, line.phrase):
-                out += [level(read(flip_phones(phones))[::-1]), np.zeros(int(pause * rate))]
+                take = soften(read(flip_phones(phones))[::-1], rate)
+                out += [level(take), np.zeros(int(pause * rate))]
         return norm(np.concatenate(out)), rate
 
     def _texture(self, data, rate, line, pitch, rng):

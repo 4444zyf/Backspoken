@@ -48,7 +48,7 @@ A sheet is a JSON array. Only `id` and `text` are required.
 | `mode` | `phonetic_reversal` | `phonetic_reversal` reads backwards and reverses the take. `forward` is natural speech. `backwards` is natural speech played in reverse, for lines that should not be understood |
 | `voice` | `en_US-lessac-medium` | Any Piper voice name |
 | `pitch` | `-2` | Semitones |
-| `wet` | `0.35` | Reverb share, 0 to 1. Outside `forward` mode the reverb precedes each word |
+| `wet` | `0.12` | Reverb share, 0 to 1. Outside `forward` mode the reverb precedes each word |
 | `band` | `[220, 3400]` | High-pass and low-pass corners in Hz |
 | `hiss` | `0.0028` | Tape noise level |
 | `phrase` | `6` | Longest run of words read backwards in one breath |
@@ -70,7 +70,7 @@ write("mirror.wav", audio)
 
 1. The line is turned into phonemes and split into short phrases, at punctuation and every few words, the way a performer would learn it.
 2. Each phrase is reversed phoneme by phoneme and spoken by the voice in that reversed order. Stress and length marks stay with their vowels.
-3. Each spoken phrase is reversed in time and the phrases are joined in their original order.
+3. Each spoken phrase is reversed in time and the phrases are joined in their original order. Stop bursts that the reversal leaves stranded as clicks are softened.
 4. Reverb is applied to the time-reversed take and turned back, so every tail leads into its word. Pitch shift, band-pass, tape flutter, saturation and hiss follow, then loudness mastering.
 
 No forward reading is mixed in. What you hear is only the reversed performance.
@@ -104,7 +104,9 @@ Piper voices were trained on forward speech, and some cope with reversed phoneme
 | `en_GB-northern_english_male-medium` | 0.74 |
 | `en_US-norman-medium` | 0.75 |
 
-Reverb, band-pass and layering cost further intelligibility. Use `pitch` to move a clear voice towards the character you need rather than picking an unclear voice for its timbre.
+Use `pitch` to move a clear voice towards the character you need rather than picking an unclear voice for its timbre.
+
+Reverb is the other large cost. On the same lines with `en_US-bryce-medium`, the error rate rose from 0.32 dry to 0.45 at `wet` 0.12 and above 0.6 at `wet` 0.35 to 0.45. The style does not need it: the strangeness comes from the reversed articulation, so keep `wet` low and avoid layering voices on lines that must be understood.
 
 ## Tests
 
