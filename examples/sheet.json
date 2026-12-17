@@ -17,7 +17,7 @@
     "mode": "backwards",
     "wet": 0.4,
     "band": [220, 2600],
-    "voice": "en_US-bryce-medium",
-    "layers": [{ "voice": "en_US-amy-medium", "pitch": 0.3, "gain": 0.41, "delay": 0.061 }]
+    "voice": "kokoro:am_fenrir",
+    "layers": [{ "voice": "kokoro:bf_emma", "pitch": 0.3, "gain": 0.41, "delay": 0.061 }]
   }
 ]

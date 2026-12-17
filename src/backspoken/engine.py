@@ -11,10 +11,11 @@ import soundfile as sf
 from scipy import signal
 
 from .phones import flip_phones, phrases, script
+from .voices import load
 
 OUTPUT_RATE = 44100
 MODES = ("phonetic_reversal", "forward", "backwards")
-DEFAULT_VOICE = "en_US-lessac-medium"
+DEFAULT_VOICE = "kokoro:bm_george"
 
 
 def default_voice_dir():
@@ -117,7 +118,7 @@ def bandpass(x, low, high, rate):
 
 @dataclass
 class Studio:
-    """Renders lines with Piper voices kept in ``voices``.
+    """Renders lines with the speech models kept in ``voices``.
 
     Every line is rendered from its own seed, so a line sounds the same
     whether it is rendered alone or as part of a sheet.
@@ -128,20 +129,7 @@ class Studio:
     download: bool = True
 
     def _model(self, name, line_id):
-        import onnxruntime
-        from piper_tts import PiperVoice
-
-        path = Path(self.voices) / f"{name}.onnx"
-        if not path.exists():
-            if not self.download:
-                raise FileNotFoundError(f"Voice {name} is missing from {self.voices}")
-            from piper_tts.download_voices import download_voice
-
-            Path(self.voices).mkdir(parents=True, exist_ok=True)
-            download_voice(name, Path(self.voices))
-        # Piper draws its noise from the session, so the seed must be set before loading.
-        onnxruntime.set_seed(self._seed(line_id, name))
-        return PiperVoice.load(path)
+        return load(name, self.voices, self.download, self._seed(line_id, name))
 
     def _seed(self, *parts):
         return (self.seed + zlib.crc32("\0".join(parts).encode())) % 2**31
@@ -152,16 +140,13 @@ class Studio:
 
     def speak(self, line, voice=None):
         """Dry speech for ``line`` at the voice's own sample rate."""
-        from piper_tts import SynthesisConfig
-
         model = self._model(voice or line.voice, line.id)
-        rate = model.config.sample_rate
+        rate = model.rate
         scale = rate / 22050
-        config = SynthesisConfig(length_scale=1.18, noise_scale=0.47, noise_w_scale=0.32)
         out = []
 
         def read(phones):
-            wave = model.phoneme_ids_to_audio(model.phonemes_to_ids(phones), config)
+            wave = model.read(phones)
             audible = np.flatnonzero(abs(wave) > 0.006)
             if len(audible):
                 edge = round(235 * scale)

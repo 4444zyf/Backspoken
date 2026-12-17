@@ -32,7 +32,7 @@ def parser():
         "--voices",
         type=Path,
         default=default_voice_dir(),
-        help="folder of Piper voices; missing voices are downloaded here (default: %(default)s)",
+        help="folder of speech models; missing ones are downloaded here (default: %(default)s)",
     )
     p.add_argument("--seed", type=int, default=1860, help="change to get a different performance")
     p.add_argument("--offline", action="store_true", help="never download a missing voice")

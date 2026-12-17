@@ -2,7 +2,7 @@
 
 Backspoken generates dialogue that sounds as if it was spoken backwards: the line is read in reverse, phoneme by phoneme, and the recording is then played backwards. The words come out in the right order, but every attack, breath and reverb tail runs the wrong way, and the speech has the slurred, uncanny accent of someone who learned the line by ear.
 
-It is fully automatic. You give it text; it returns a finished 44.1 kHz, 16-bit mono WAV at -16 LUFS. Speech comes from [Piper](https://github.com/OHF-voice/piper1-gpl) voices running locally, so no account or network service is needed after the voice is downloaded.
+It is fully automatic. You give it text; it returns a finished 44.1 kHz, 16-bit mono WAV at -16 LUFS. Speech comes from [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) or [Piper](https://github.com/OHF-voice/piper1-gpl) voices running locally, so no account or network service is needed after the model is downloaded.
 
 ## Install
 
@@ -11,7 +11,7 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-Python 3.10 or later. The first render downloads the Piper voice it needs (about 60 MB each) into `~/.cache/backspoken/voices`. Set `BACKSPOKEN_VOICES` or pass `--voices` to use another folder, and `--offline` to forbid downloads.
+Python 3.10 or later. The first render downloads the model it needs into `~/.cache/backspoken/voices`: about 350 MB once for all Kokoro voices, or about 60 MB for each Piper voice. Set `BACKSPOKEN_VOICES` or pass `--voices` to use another folder, and `--offline` to forbid downloads.
 
 ## Use
 
@@ -35,7 +35,7 @@ backspoken script "Why am I still here?"      # the phonetic script, read backwa
 backspoken mirror out/tape.wav -o tape-b.wav  # the reversed, worn copy of a master
 ```
 
-The same seed always gives the same file, and a line renders identically alone or as part of a sheet. Pass `--seed` for a different performance.
+The same seed always gives the same file, and a line renders identically alone or as part of a sheet. With Piper voices, pass `--seed` for a different performance; Kokoro voices read a line the same way every time.
 
 ## Sheet format
 
@@ -46,7 +46,7 @@ A sheet is a JSON array. Only `id` and `text` are required.
 | `id` | | Output file name, without `.wav` |
 | `text` | | The line, in English |
 | `mode` | `phonetic_reversal` | `phonetic_reversal` reads backwards and reverses the take. `forward` is natural speech. `backwards` is natural speech played in reverse, for lines that should not be understood |
-| `voice` | `en_US-lessac-medium` | Any Piper voice name |
+| `voice` | `kokoro:bm_george` | `kokoro:<name>` for a Kokoro voice, or a Piper voice name such as `en_US-lessac-medium` |
 | `pitch` | `-2` | Semitones |
 | `wet` | `0.12` | Reverb share, 0 to 1. Outside `forward` mode the reverb precedes each word |
 | `band` | `[150, 7000]` | High-pass and low-pass corners in Hz |
@@ -78,34 +78,30 @@ No forward reading is mixed in. What you hear is only the reversed performance.
 
 ## Limits
 
-- English only. Other Piper languages load, but the reversal rules were tuned on English phonemes.
+- English only. Voices for other languages load, but the reversal rules were tuned on English phonemes.
 - Backwards speech is only partly intelligible, as it is with a human performer. Expect listeners to catch roughly half the words without subtitles, and plan to subtitle every line.
 - Voices differ a lot in how well they read backwards. See the table below before choosing one.
 
 ## Choosing a voice
 
-Piper voices were trained on forward speech, and some cope with reversed phoneme order far better than others. The table shows the word error rate of a speech recogniser (Whisper `small.en`) on 15 dry backwards-spoken lines. Lower is easier to understand; a forward reading scores about 0.01.
+Speech models are trained on forward speech, and voices differ a lot in how well they cope with reversed phoneme order. The figures below come from 8 to 15 dry backwards-spoken lines. Word error rate is from a speech recogniser (Whisper `small.en`): lower is easier to understand, a forward reading scores about 0.01, and repeated runs vary by about 0.1. Harmonic clarity is the median harmonics-to-noise ratio of the voiced frames: higher is a cleaner, less hoarse voice.
 
-| Voice | Word error rate |
-| --- | --- |
-| `en_US-lessac-medium` (default) | 0.30 |
-| `en_US-lessac-high` | 0.31 |
-| `en_US-bryce-medium` | 0.38 |
-| `en_US-amy-medium` | 0.45 |
-| `en_US-hfc_male-medium` | 0.49 |
-| `en_US-hfc_female-medium` | 0.49 |
-| `en_US-kusal-medium` | 0.53 |
-| `en_US-ryan-high` | 0.57 |
-| `en_US-joe-medium` | 0.57 |
-| `en_US-kristin-medium` | 0.58 |
-| `en_GB-alan-medium` | 0.59 |
-| `en_US-john-medium` | 0.63 |
-| `en_GB-alba-medium` | 0.63 |
-| `en_US-ryan-medium` | 0.70 |
-| `en_GB-northern_english_male-medium` | 0.74 |
-| `en_US-norman-medium` | 0.75 |
+| Voice | Word error rate | Harmonic clarity |
+| --- | --- | --- |
+| `kokoro:bm_george` (default) | 0.37 | 14.9 dB |
+| `kokoro:bf_emma` | 0.38 | 12.4 dB |
+| `kokoro:af_heart` | 0.39 | 12.1 dB |
+| `kokoro:am_fenrir` | 0.39 | 11.0 dB |
+| `kokoro:am_michael` | 0.44 | 9.8 dB |
+| `en_US-lessac-medium` | 0.30 | 13.7 dB |
+| `en_US-bryce-medium` | 0.32 to 0.38 | 10.7 dB |
+| `en_US-amy-medium` | 0.45 | |
+| `en_GB-alan-medium` | 0.59 | |
+| `en_US-ryan-medium` | 0.70 | |
 
-Use `pitch` to move a clear voice towards the character you need rather than picking an unclear voice for its timbre.
+Kokoro voices also leave far fewer stray clicks than Piper voices. Use `pitch` to move a clear voice towards the character you need rather than picking an unclear voice for its timbre.
+
+Cloud voices driven by a language model were tried and rejected: given a reversed phoneme sequence they drift back towards plausible English, and the reversed take is no longer the line.
 
 Reverb is the other large cost. On the same lines with `en_US-bryce-medium`, the error rate rose from 0.32 dry to 0.45 at `wet` 0.12 and above 0.6 at `wet` 0.35 to 0.45. The style does not need it: the strangeness comes from the reversed articulation, so keep `wet` low and avoid layering voices on lines that must be understood.
 
@@ -115,8 +111,8 @@ Reverb is the other large cost. On the same lines with `en_US-bryce-medium`, the
 BACKSPOKEN_VOICES=/path/to/voices PYTHONPATH=src python -m unittest discover -s tests
 ```
 
-Rendering tests are skipped when the folder does not contain `en_US-lessac-medium`.
+Rendering tests are skipped when the folder does not contain the Kokoro model.
 
 ## Licence
 
-GPL-3.0-or-later, because Piper is. Generated audio is yours; check the licence of each Piper voice you use.
+GPL-3.0-or-later, because Piper is. Generated audio is yours; check the licence of each voice you use. Kokoro and its voices are Apache-2.0.

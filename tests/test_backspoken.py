@@ -5,11 +5,11 @@ from pathlib import Path
 
 import numpy as np
 
-from backspoken import DEFAULT_VOICE, Line, Studio, flip_phones, measure, mirror, phrases, script
+from backspoken import Line, Studio, flip_phones, measure, mirror, phrases, script
 from backspoken.cli import load_sheet, main
 
 VOICES = Path(os.environ.get("BACKSPOKEN_VOICES", ""))
-HAS_VOICE = (VOICES / (DEFAULT_VOICE + ".onnx")).is_file()
+HAS_VOICE = (VOICES / "kokoro-v1.0.onnx").is_file()
 
 
 class Phones(unittest.TestCase):
@@ -47,7 +47,7 @@ class Lines(unittest.TestCase):
     def test_example_sheet_loads(self):
         lines = load_sheet(Path(__file__).parents[1] / "examples/sheet.json")
         self.assertEqual([line.mode for line in lines], ["phonetic_reversal", "forward", "backwards"])
-        self.assertEqual(lines[2].layers[0].voice, "en_US-amy-medium")
+        self.assertEqual(lines[2].layers[0].voice, "kokoro:bf_emma")
 
 
 class Mirror(unittest.TestCase):
@@ -63,7 +63,7 @@ class Mirror(unittest.TestCase):
             mirror(np.zeros(rate), rate)
 
 
-@unittest.skipUnless(HAS_VOICE, "set BACKSPOKEN_VOICES to a folder with " + DEFAULT_VOICE)
+@unittest.skipUnless(HAS_VOICE, "set BACKSPOKEN_VOICES to a folder with the Kokoro model")
 class Render(unittest.TestCase):
     def setUp(self):
         self.studio = Studio(voices=VOICES, download=False)
@@ -76,8 +76,6 @@ class Render(unittest.TestCase):
         self.assertLess(abs(loudness + 16), 1.5)
         self.assertLess(peak, -1.49)
         self.assertGreater(len(first) / 44100, 1.5)
-        other = Studio(voices=VOICES, download=False, seed=7).render(line)
-        self.assertFalse(np.array_equal(first, other))
 
     def test_backwards_mode_is_not_the_forward_take(self):
         text = "Play it backwards here."
