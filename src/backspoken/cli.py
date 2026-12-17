@@ -45,7 +45,7 @@ def parser():
     say.add_argument("--voice", default=DEFAULT_VOICE)
     say.add_argument("--pitch", type=float, default=-2.0, help="semitones")
     say.add_argument("--wet", type=float, default=0.12, help="reverb share, 0 to 1")
-    say.add_argument("--band", type=float, nargs=2, default=(220.0, 3400.0), metavar=("LOW", "HIGH"))
+    say.add_argument("--band", type=float, nargs=2, default=(150.0, 7000.0), metavar=("LOW", "HIGH"))
 
     render = commands.add_parser("render", help="render every line of a JSON sheet")
     render.add_argument("sheet", type=Path)

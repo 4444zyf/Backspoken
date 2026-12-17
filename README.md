@@ -49,8 +49,9 @@ A sheet is a JSON array. Only `id` and `text` are required.
 | `voice` | `en_US-lessac-medium` | Any Piper voice name |
 | `pitch` | `-2` | Semitones |
 | `wet` | `0.12` | Reverb share, 0 to 1. Outside `forward` mode the reverb precedes each word |
-| `band` | `[220, 3400]` | High-pass and low-pass corners in Hz |
-| `hiss` | `0.0028` | Tape noise level |
+| `band` | `[150, 7000]` | High-pass and low-pass corners in Hz |
+| `hiss` | `0` | Tape noise level; `0.003` is a quiet bed, `0.02` a worn tape |
+| `wear` | `0` | Tape flutter and saturation, 0 to 1 |
 | `phrase` | `6` | Longest run of words read backwards in one breath |
 | `layers` | `[]` | Extra performers under the main voice: `{ "voice", "pitch", "gain", "delay" }`, delay in seconds |
 
@@ -71,7 +72,7 @@ write("mirror.wav", audio)
 1. The line is turned into phonemes and split into short phrases, at punctuation and every few words, the way a performer would learn it.
 2. Each phrase is reversed phoneme by phoneme and spoken by the voice in that reversed order. Stress and length marks stay with their vowels.
 3. Each spoken phrase is reversed in time and the phrases are joined in their original order. Stop bursts that the reversal leaves stranded as clicks are softened.
-4. Reverb is applied to the time-reversed take and turned back, so every tail leads into its word. Pitch shift, band-pass, tape flutter, saturation and hiss follow, then loudness mastering.
+4. Reverb is applied to the time-reversed take and turned back, so every tail leads into its word. Pitch shift and band-pass follow, then optional tape flutter, saturation and hiss, then loudness mastering.
 
 No forward reading is mixed in. What you hear is only the reversed performance.
 

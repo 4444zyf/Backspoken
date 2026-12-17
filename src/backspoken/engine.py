@@ -39,7 +39,8 @@ class Line:
     ``forward`` keeps natural speech, ``backwards`` plays natural speech in reverse.
     phrase is the longest run of words read backwards in one breath.
     pitch is in semitones, wet is the reverb share (0-1), band is the
-    high-pass and low-pass corner in Hz, hiss is the tape noise level.
+    high-pass and low-pass corner in Hz. hiss is the tape noise level and
+    wear (0-1) the amount of tape flutter and saturation; both are off by default.
     """
 
     id: str
@@ -47,10 +48,11 @@ class Line:
     mode: str = "phonetic_reversal"
     pitch: float = -2.0
     wet: float = 0.12
-    band: tuple = (220.0, 3400.0)
+    band: tuple = (150.0, 7000.0)
     voice: str = DEFAULT_VOICE
     layers: tuple = ()
-    hiss: float = 0.0028
+    hiss: float = 0.0
+    wear: float = 0.0
     phrase: int = 6
 
     def __post_init__(self):
@@ -63,6 +65,8 @@ class Line:
             raise ValueError(f"{self.id}: wet must be between 0 and 1")
         if self.phrase < 1:
             raise ValueError(f"{self.id}: phrase must be at least one word")
+        if not 0 <= self.wear <= 1 or self.hiss < 0:
+            raise ValueError(f"{self.id}: wear must be between 0 and 1 and hiss not negative")
         if not 0 <= low < high:
             raise ValueError(f"{self.id}: band must be [low, high] with low < high")
 
@@ -189,11 +193,14 @@ class Studio:
             wet = signal.fftconvolve(dry[::-1], impulse)[: len(dry)][::-1]
         x = dry * (1 - line.wet) + wet * line.wet * 0.74
         x = bandpass(x, *line.band, rate)
-        if line.wet:
+        x = norm(x)
+        if line.wear:
             ix = np.arange(len(x))
-            jitter = 0.00693 * rate / (2 * np.pi * 0.4)
+            jitter = line.wear * 0.00693 * rate / (2 * np.pi * 0.4)
             x = np.interp(ix + jitter * np.sin(2 * np.pi * 0.4 * ix / rate), ix, x)
-            x = np.tanh(norm(x) * 1.12)
+            drive = 1.12 * line.wear
+            x = np.tanh(x * drive) / drive
+        if line.hiss:
             hiss = bandpass(rng.normal(size=len(x)), 220, 5000, rate)
             x += hiss / np.std(hiss) * line.hiss
         return norm(x)
